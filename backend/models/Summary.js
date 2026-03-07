@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 const summarySchema = new mongoose.Schema(
   {
@@ -25,4 +25,4 @@ const summarySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model("Summary", summarySchema);
+export default mongoose.model("Summary", summarySchema);

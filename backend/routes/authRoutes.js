@@ -1,9 +1,9 @@
-const express = require("express");
+import express from "express";
 const router = express.Router();
-const { register, login, googleLogin } = require("../controllers/authController");
+import {register, login, googleLogin} from '../controllers/authController.js';
 
 router.post("/register", register);
 router.post("/login", login);
 router.post("/google", googleLogin);
 
-module.exports = router;
+export default router;

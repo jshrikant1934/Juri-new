@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 const documentSchema = new mongoose.Schema(
   {
@@ -24,4 +24,4 @@ const documentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model("Document", documentSchema);
+export default mongoose.model("Document", documentSchema);

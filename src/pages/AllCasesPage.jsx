@@ -6,6 +6,7 @@ import {
   FaCheckCircle 
 } from 'react-icons/fa';
 import { MdOutlineSummarize } from 'react-icons/md';
+import { useLanguage } from '../context/LanguageContext';
 
 const mockCaseList = [
   {
@@ -43,6 +44,7 @@ const mockCaseList = [
 function AllCasesPage() {
   const [currentUser, setCurrentUser] = useState({ name: 'Guest', initials: 'G' });
   const [searchTerm, setSearchTerm] = useState('');
+  const { t } = useLanguage();
 
   useEffect(() => {
     const savedName = localStorage.getItem('loggedInUserName');
@@ -63,20 +65,20 @@ function AllCasesPage() {
         
         <div className="all-cases-header">
           <h1>
-            <FaFolderOpen /> All Cases
+            <FaFolderOpen /> {t('All Cases')}
           </h1>
           <div className="all-cases-actions">
             <div className="search-bar">
               <FaSearch />
               <input 
                 type="text" 
-                placeholder="Search by name or ID..."
+                placeholder={t('Search by name or ID...')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
             <button className="btn btn-primary">
-              <FaPlus /> <span>New Case</span>
+              <FaPlus /> <span>{t('New Case')}</span>
             </button>
           </div>
         </div>
@@ -85,11 +87,11 @@ function AllCasesPage() {
           <table>
             <thead>
               <tr>
-                <th>Case Name</th>
-                <th>Case ID</th>
-                <th>Status</th>
-                <th>Last Modified</th>
-                <th>Actions</th>
+                <th>{t('Case Name')}</th>
+                <th>{t('Case ID')}</th>
+                <th>{t('Status')}</th>
+                <th>{t('Last Modified')}</th>
+                <th>{t('Actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -107,7 +109,7 @@ function AllCasesPage() {
                         <FaCheckCircle /> : 
                         <MdOutlineSummarize />
                       }
-                      {caseItem.status}
+                      {t(caseItem.status)}
                     </span>
                   </td>
                   <td>{caseItem.modified}</td>
@@ -116,7 +118,7 @@ function AllCasesPage() {
                       to={`/case/${caseItem.id}`} 
                       className="btn btn-secondary btn-small"
                     >
-                      View
+                      {t('View')}
                     </Link>
                   </td>
                 </tr>
@@ -125,7 +127,7 @@ function AllCasesPage() {
           </table>
           {filteredCases.length === 0 && (
             <div className="no-results">
-              <p>No cases found matching your search.</p>
+              <p>{t('No cases found matching your search.')}</p>
             </div>
           )}
         </div>

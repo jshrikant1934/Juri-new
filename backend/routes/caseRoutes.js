@@ -1,16 +1,16 @@
-const express = require("express");
+import express from "express";
 const router = express.Router();
-const protect = require("../middleware/authMiddleware");
-const upload = require("../middleware/uploadMiddleware"); 
+import protect from "../middleware/authMiddleware.js";
+import upload from "../middleware/uploadMiddleware.js";
 
-const {
+import{
   createCase,
   getCases,
   getCaseById,
   updateCase,
   deleteCase,
   uploadDocument 
-} = require("../controllers/caseController");
+} from '../controllers/caseController.js';
 
 router.post("/", protect, createCase);
 router.get("/", protect, getCases);
@@ -20,4 +20,4 @@ router.delete("/:id", protect, deleteCase);
 
 router.post("/:id/documents", protect, upload.single("document"), uploadDocument);
 
-module.exports = router;
+export default router;

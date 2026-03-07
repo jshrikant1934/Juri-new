@@ -1,126 +1,180 @@
-const Case = require("../models/Case");
-const User = require("../models/User");
-const fs = require("fs");
-const pdfParse = require("pdf-parse"); 
-const mammoth = require("mammoth"); 
+import Case from "../models/Case.js";
+import User from "../models/User.js";
+import fs from "fs";
+import pkg from "pdf-parse";
+import mammoth from "mammoth";
 
-const apiKey = process.env.GEMINI_API_KEY;
+const pdf = pkg;
 
-exports.generateSummary = async (req, res) => {
+export const generateSummary = async (req, res) => {
+
   console.log(">>> Pipeline Started for Case:", req.params.caseId);
+
   try {
+
     const { caseId } = req.params;
-    
+
     const [caseData, userData] = await Promise.all([
-      Case.findById(caseId),
+      Case.findById(caseId).populate("documents"),
       User.findById(req.user.id)
     ]);
 
     if (!caseData || caseData.user.toString() !== req.user.id) {
-      console.error(">>> Unauthorized or Case Not Found");
       return res.status(404).json({ message: "Case not found or unauthorized" });
     }
 
-     const selectedModel = userData.aiSettings?.modelPreference === "Gemini 1.5 Pro"
-      ? "gemini-2.5-pro"
-      : "gemini-2.5-flash"; 
-
- const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${apiKey}`;    
-    console.log(">>> Initiating secure AI analysis request...");
-
     if (!caseData.documents || caseData.documents.length === 0) {
-      return res.status(400).json({ message: "No documents found. Please upload evidence first." });
+      return res.status(400).json({ message: "No documents uploaded." });
     }
 
-    let combinedText = `Case Title: ${caseData.title}\nDescription: ${caseData.description}\n\n`;
+    /* Updated model */
+    const selectedModel = "gemini-2.5-flash";
+
+    const apiKey = process.env.GEMINI_API_KEY;
+
+    const GEMINI_URL =
+      `https://generativelanguage.googleapis.com/v1/models/${selectedModel}:generateContent?key=${apiKey}`;
+
+    let combinedText =
+      `Case Title: ${caseData.title}\nDescription: ${caseData.description}\n\n`;
 
     for (const doc of caseData.documents) {
+
       try {
-        const dataBuffer = fs.readFileSync(doc.path);
-        
-        if (doc.filename.toLowerCase().endsWith(".pdf")) {
-          const pdfData = await pdfParse(dataBuffer);
-          combinedText += `--- Content from ${doc.filename} ---\n${pdfData.text}\n\n`;
-        } 
-        else if (doc.filename.toLowerCase().endsWith(".docx")) {
-          const docxData = await mammoth.extractRawText({ path: doc.path });
-          combinedText += `--- Content from ${doc.filename} ---\n${docxData.value}\n\n`;
-        } 
-        else {
-          combinedText += `--- Content from ${doc.filename} ---\n${dataBuffer.toString()}\n\n`;
+
+        if (!fs.existsSync(doc.filePath)) {
+          console.warn("File missing:", doc.filePath);
+          continue;
         }
+
+        const buffer = fs.readFileSync(doc.filePath);
+
+        if (doc.fileName.toLowerCase().endsWith(".pdf")) {
+
+          const data = await pdf(buffer);
+          combinedText += `--- ${doc.fileName} ---\n${data.text}\n\n`;
+
+        }
+        else if (doc.fileName.toLowerCase().endsWith(".docx")) {
+
+          const data = await mammoth.extractRawText({ path: doc.filePath });
+          combinedText += `--- ${doc.fileName} ---\n${data.value}\n\n`;
+
+        }
+        else {
+
+          combinedText += `--- ${doc.fileName} ---\n${buffer.toString()}\n\n`;
+
+        }
+
       } catch (err) {
-        console.error(`Error reading ${doc.filename}:`, err.message);
+
+        console.error("Document read error:", doc.fileName, err.message);
+
       }
+
     }
 
-    const safetyLimit = 25000;
-    const truncatedText = combinedText.length > safetyLimit 
-      ? combinedText.substring(0, safetyLimit) + "... [Text Truncated for Analysis]" 
-      : combinedText;
+    const limit = 25000;
 
-    console.log(">>> Document Text Extracted. Length:", truncatedText.length);
+    const truncatedText =
+      combinedText.length > limit
+        ? combinedText.substring(0, limit) + "...[TRUNCATED]"
+        : combinedText;
 
-    const systemPrompt = "You are a senior legal analyst. Summarize the provided documents into a JSON object with two keys: 'summary' (professional paragraph) and 'keyPoints' (array of 5 strings).";
+    console.log(">>> Extracted text length:", truncatedText.length);
+
+    const systemPrompt =
+      "You are a senior legal analyst. Return ONLY valid JSON with keys 'summary' and 'keyPoints'. keyPoints must contain exactly 5 bullet points.";
 
     const payload = {
-      contents: [{ parts: [{ text: `Analyze these legal documents and provide insights:\n\n${truncatedText}` }] }],
-      systemInstruction: { parts: [{ text: systemPrompt }] },
-      generationConfig: {
-        responseMimeType: "application/json"
-      }
+      contents: [
+        {
+          role: "user",
+          parts: [
+            {
+              text: `${systemPrompt}\n\nAnalyze the following legal material:\n\n${truncatedText}`
+            }
+          ]
+        }
+      ]
     };
 
     const response = await fetch(GEMINI_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json"
+      },
       body: JSON.stringify(payload)
     });
 
     const result = await response.json();
-    console.log(">>> Gemini Raw Response received");
 
     if (!response.ok) {
-      console.error(">>> Gemini API Error:", result.error);
-      throw new Error(result.error?.message || "AI Analysis Failed");
+      console.error("Gemini error:", result);
+      throw new Error(result.error?.message || "AI analysis failed");
     }
 
-    let rawOutput = result.candidates[0].content.parts[0].text;
-    
-    rawOutput = rawOutput.replace(/```json/g, "").replace(/```/g, "").trim();
+    if (!result.candidates?.[0]?.content?.parts?.[0]?.text) {
+      throw new Error("Empty AI response");
+    }
 
-    const aiOutput = JSON.parse(rawOutput);
-    console.log(">>> Successfully parsed AI JSON");
+    let raw = result.candidates[0].content.parts[0].text;
+
+    raw = raw.replace(/```json/g, "").replace(/```/g, "").trim();
+
+    let aiOutput;
+
+    try {
+      aiOutput = JSON.parse(raw);
+    } catch {
+      throw new Error("AI response parse failed");
+    }
 
     caseData.aiSummary = aiOutput.summary;
     caseData.keyPoints = aiOutput.keyPoints;
-    caseData.status = "ready"; 
+    caseData.status = "ready";
+
     await caseData.save();
 
-    console.log(">>> Pipeline Complete. DB Updated.");
+    console.log(">>> AI Summary stored");
+
     res.status(200).json(caseData);
 
   } catch (error) {
-    console.error("!!! CRITICAL PIPELINE ERROR:", error.message);
+
+    console.error("!!! PIPELINE ERROR:", error.message);
+
     res.status(500).json({ message: error.message });
+
   }
+
 };
 
-exports.getSummaryByCase = async (req, res) => {
+export const getSummaryByCase = async (req, res) => {
+
   try {
+
     const caseData = await Case.findById(req.params.caseId);
-    if (!caseData) return res.status(404).json({ message: "Case not found" });
+
+    if (!caseData) {
+      return res.status(404).json({ message: "Case not found" });
+    }
 
     if (caseData.user.toString() !== req.user.id) {
       return res.status(403).json({ message: "Unauthorized access" });
     }
 
-    res.json({ 
-      summary: caseData.aiSummary, 
+    res.json({
+      summary: caseData.aiSummary,
       keyPoints: caseData.keyPoints,
-      status: caseData.status 
+      status: caseData.status
     });
+
   } catch (error) {
+
     res.status(500).json({ message: error.message });
+
   }
+
 };

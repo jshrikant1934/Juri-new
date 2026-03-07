@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import DashboardLayout from '../components/dashboard/DashboardLayout';
 import { FaSearch, FaFilePdf, FaMicrophoneAlt } from 'react-icons/fa';
+import { useLanguage } from '../context/LanguageContext';
 
 const mockSearchResults = [
   {
@@ -35,6 +36,7 @@ function GlobalSearchPage() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
+  const { t } = useLanguage();
 
   useEffect(() => {
     const savedName = localStorage.getItem('loggedInUserName');
@@ -72,30 +74,32 @@ function GlobalSearchPage() {
           <FaSearch className="search-icon-large" />
           <input 
             type="text" 
-            placeholder="Search across all cases, documents, and transcripts..."
+            placeholder={t('Search across all cases, documents, and transcripts...')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
           <button type="submit" className="btn btn-primary" disabled={isSearching}>
-            {isSearching ? 'Searching...' : 'Search'}
+            {isSearching ? t('Searching...') : t('Search')}
           </button>
         </form>
 
         <div className="search-suggestions">
-          <span>Try:</span>
+          <span>{t('Try:')}</span>
           <button onClick={() => handleSuggestionClick('"breach of contract"')}>
-            "breach of contract"
+            {t('"breach of contract"')}
           </button>
           <button onClick={() => handleSuggestionClick('witness "J. Doe"')}>
-            witness "J. Doe"
+            {t('witness "J. Doe"')}
           </button>
           <button onClick={() => handleSuggestionClick('Force Majeure')}>
-            Force Majeure
+            {t('Force Majeure')}
           </button>
         </div>
 
         <div className="search-results-container">
-          {results.length > 0 && <h3>Found {results.length} results for "{query}"</h3>}
+          {results.length > 0 && (
+            <h3>{t('Found')} {results.length} {t('results for')} "{query}"</h3>
+          )}
 
           <div className="search-results-list">
             {results.map((result) => (
@@ -105,7 +109,7 @@ function GlobalSearchPage() {
                 </div>
                 <div className="result-content">
                   <Link to={`/case/${result.caseId}`} className="result-title">
-                    Found in: <strong>{result.caseName}</strong>
+                    {t('Found in:')} <strong>{result.caseName}</strong>
                   </Link>
                   <span className="result-source">{result.source}</span>
                   <p 
@@ -116,10 +120,10 @@ function GlobalSearchPage() {
               </div>
             ))}
             
-            {isSearching && <p className="loading-text">Searching...</p>}
+            {isSearching && <p className="loading-text">{t('Searching...')}</p>}
             
             {!isSearching && results.length === 0 && query !== '' && (
-              <p className="loading-text">No results found for "{query}".</p>
+              <p className="loading-text">{t('No results found for')} "{query}".</p>
             )}
           </div>
         </div>

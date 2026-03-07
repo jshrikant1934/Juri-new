@@ -1,6 +1,6 @@
-const Case = require("../models/Case");
+import Case from '../models/Case.js';
 
-exports.createCase = async (req, res) => {
+export const createCase = async (req, res) => {
   try {
     const { title, caseNumber, description } = req.body;
 
@@ -17,7 +17,7 @@ exports.createCase = async (req, res) => {
   }
 };
 
-exports.getCases = async (req, res) => {
+export const getCases = async (req, res) => {
   try {
     const cases = await Case.find({ user: req.user.id })
       .populate('documents')
@@ -28,7 +28,7 @@ exports.getCases = async (req, res) => {
   }
 };
 
-exports.getCaseById = async (req, res) => {
+export const getCaseById = async (req, res) => {
   try {
     const caseData = await Case.findById(req.params.id).populate('documents');
 
@@ -46,7 +46,7 @@ exports.getCaseById = async (req, res) => {
   }
 };
 
-exports.updateCase = async (req, res) => {
+export const updateCase = async (req, res) => {
   try {
     const caseData = await Case.findById(req.params.id);
 
@@ -70,7 +70,7 @@ exports.updateCase = async (req, res) => {
   }
 };
 
-exports.deleteCase = async (req, res) => {
+export const deleteCase = async (req, res) => {
   try {
     const caseData = await Case.findById(req.params.id);
 
@@ -90,7 +90,9 @@ exports.deleteCase = async (req, res) => {
   }
 };
 
-exports.uploadDocument = async (req, res) => {
+
+export const uploadDocument = async (req, res) => {
+  
   try {
     if (!req.file) {
       return res.status(400).json({ message: "No file was uploaded." });
@@ -106,7 +108,7 @@ exports.uploadDocument = async (req, res) => {
           } 
         } 
       },
-      { new: true, runValidators: true }
+      {  returnDocument: 'after', runValidators: true }
     ).populate('documents'); 
 
     if (!updatedCase) {
