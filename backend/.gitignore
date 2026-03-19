@@ -1,63 +1,43 @@
-# -----------------------------
 # Node.js
-# -----------------------------
 node_modules/
-Rewatiramans/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-package-lock.json
 
-# -----------------------------
 # Python
-# -----------------------------
 __pycache__/
 *.py[cod]
-*$py.class
 
 # Virtual Environment
 venv/
 env/
 .venv/
 
-# -----------------------------
 # Environment Variables
-# -----------------------------
 .env
 .env.*
 
-# -----------------------------
 # VS Code
-# -----------------------------
 .vscode/
 
-# -----------------------------
 # OS Files
-# -----------------------------
 .DS_Store
 Thumbs.db
 
-# -----------------------------
 # Logs
-# -----------------------------
 *.log
 
-# -----------------------------
-# Build / Dist
-# -----------------------------
+# Build
 dist/
 build/
 
-# -----------------------------
 # Cache
-# -----------------------------
 .cache/
 .pytest_cache/
 
-# -----------------------------
-# Temporary files
-# -----------------------------
+# Temp
 *.tmp
 *.temp
 
-
+# Custom folder (if large)
+Rewatiramans/
