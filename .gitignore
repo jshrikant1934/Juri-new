@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+/Rewatiramans
 /.pnp
 .pnp.js
 venv

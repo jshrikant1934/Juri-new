@@ -2,6 +2,7 @@
 # Node.js
 # -----------------------------
 node_modules/
+Rewatiramans/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -58,3 +59,5 @@ build/
 # -----------------------------
 *.tmp
 *.temp
+
+
