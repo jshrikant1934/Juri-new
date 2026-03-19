@@ -18,7 +18,7 @@ app.add_middleware(
 )
 
 # Correct model (quantized and CPU friendly)
-MODEL_DIR = AutoModelForSeq2SeqLM.from_pretrained("Rewatiramans/nllb-200-distilled-600M-4bit")
+MODEL_DIR = ("Rewatiramans/nllb-200-distilled-600M-4bit")
 
 # CPU optimizations
 torch.backends.mkldnn.enabled = True
