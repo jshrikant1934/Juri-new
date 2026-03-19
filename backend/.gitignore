@@ -40,4 +40,4 @@ build/
 *.temp
 
 # Custom folder (if large)
-Rewatiramans/
+Rewatiramans/nllb-200-distilled-600M-4bit/model.safetensors/
